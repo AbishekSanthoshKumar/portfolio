@@ -137,12 +137,10 @@ class _ExperienceTileState extends State<_ExperienceTile>
                   // Role + period row
                   Wrap(
                     children: [
-                      Expanded(
-                        child: Text(
-                          exp.role,
-                          style: theme.textTheme.headlineMedium
-                              ?.copyWith(fontSize: 22),
-                        ),
+                      Text(
+                        exp.role,
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(fontSize: 22),
                       ),
                       SizedBox(width: 16,),
                       Text(
