@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ContactPage extends StatefulWidget {
   const ContactPage({super.key});
@@ -29,9 +30,9 @@ class _ContactPageState extends State<ContactPage> {
   void _copyEmail() async {
     await Clipboard.setData(ClipboardData(text: _myEmail));
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Email copied to clipboard')),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Email copied to clipboard')));
   }
 
   Future<void> _send() async {
@@ -48,7 +49,9 @@ class _ContactPageState extends State<ContactPage> {
     if (!mounted) return;
     setState(() => _sending = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Message sent (demo). Replace with your backend call).')),
+      const SnackBar(
+        content: Text('Message sent (demo). Replace with your backend call).'),
+      ),
     );
 
     _msgCtrl.clear();
@@ -58,7 +61,8 @@ class _ContactPageState extends State<ContactPage> {
     // Mailto fallback without url_launcher (works on web when clicked as a link in SelectableText.rich)
     final subject = Uri.encodeComponent('Portfolio Inquiry');
     final body = Uri.encodeComponent(
-        'Hi Abishek,\n\nMy name is ${_nameCtrl.text.isEmpty ? '...' : _nameCtrl.text}.\n${_msgCtrl.text}\n\n— ${_emailCtrl.text}');
+      'Hi Abishek,\n\nMy name is ${_nameCtrl.text.isEmpty ? '...' : _nameCtrl.text}.\n${_msgCtrl.text}\n\n— ${_emailCtrl.text}',
+    );
     final uri = 'mailto:$_myEmail?subject=$subject&body=$body';
 
     showDialog(
@@ -67,8 +71,7 @@ class _ContactPageState extends State<ContactPage> {
         title: const Text('Open mail app'),
         content: SelectableText.rich(
           TextSpan(
-            text:
-            'Tap this mailto link to open your default mail client:\n\n',
+            text: 'Tap this mailto link to open your default mail client:\n\n',
             style: Theme.of(context).textTheme.bodyMedium,
             children: [
               WidgetSpan(
@@ -142,41 +145,48 @@ class _ContactPageState extends State<ContactPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
             child: isWide
                 ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 5,
-                  child: _ContactCard(
-                    cardBg: cardBg,
-                    border: border,
-                    child: _form(theme),
-                  ),
-                ),
-                const SizedBox(width: 20),
-                Expanded(
-                  flex: 4,
-                  child: _ContactCard(
-                    cardBg: cardBg,
-                    border: border,
-                    child: _SideInfo(
-                      email: _myEmail,
-                      onCopyEmail: _copyEmail,
-                    ),
-                  ),
-                ),
-              ],
-            )
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: _ContactCard(
+                          cardBg: cardBg,
+                          border: border,
+                          child: _form(theme),
+                        ),
+                      ),
+                      const SizedBox(width: 20),
+                      Expanded(
+                        flex: 4,
+                        child: _ContactCard(
+                          cardBg: cardBg,
+                          border: border,
+                          child: _SideInfo(
+                            email: _myEmail,
+                            onCopyEmail: _copyEmail,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
                 : ListView(
-              children: [
-                _ContactCard(cardBg: cardBg, border: border, child: _form(theme)),
-                const SizedBox(height: 16),
-                _ContactCard(
-                  cardBg: cardBg,
-                  border: border,
-                  child: _SideInfo(email: _myEmail, onCopyEmail: _copyEmail),
-                ),
-              ],
-            ),
+                    children: [
+                      _ContactCard(
+                        cardBg: cardBg,
+                        border: border,
+                        child: _form(theme),
+                      ),
+                      const SizedBox(height: 16),
+                      _ContactCard(
+                        cardBg: cardBg,
+                        border: border,
+                        child: _SideInfo(
+                          email: _myEmail,
+                          onCopyEmail: _copyEmail,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -218,7 +228,10 @@ class _ContactPageState extends State<ContactPage> {
                   onPressed: _sending ? null : _send,
                   icon: _sending
                       ? const SizedBox(
-                      width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
                       : const Icon(Icons.send_rounded),
                   label: Text(_sending ? 'Sending...' : 'Send'),
                   style: FilledButton.styleFrom(
@@ -312,11 +325,14 @@ class _SideInfo extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Let’s talk', style: theme.textTheme.headlineMedium?.copyWith(fontSize: 26)),
+        Text(
+          'Let’s talk',
+          style: theme.textTheme.headlineMedium?.copyWith(fontSize: 26),
+        ),
         const SizedBox(height: 8),
         Text(
           'Have a project in mind or want to collaborate? '
-              'Send me a message and I’ll get back to you.',
+          'Send me a message and I’ll get back to you.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 16),
@@ -347,11 +363,23 @@ class _SideInfo extends StatelessWidget {
         Wrap(
           spacing: 10,
           runSpacing: 10,
-          children: const [
-            _SocialPill(icon: Icons.link_rounded, label: 'Website'),
-            _SocialPill(icon: Icons.code_rounded, label: 'GitHub'),
-            _SocialPill(icon: Icons.business_center_rounded, label: 'LinkedIn'),
-            _SocialPill(icon: Icons.photo_rounded, label: 'Dribbble'),
+          children: [
+            _SocialPill(
+              icon: Icons.link_rounded,
+              label: 'Website',
+              url: 'https://abisheksanthoshkumar.github.io/portfolio/',
+            ),
+            _SocialPill(
+              icon: Icons.code_rounded,
+              label: 'GitHub',
+              url: 'https://github.com/abisheksanthoshkumar',
+            ),
+            _SocialPill(
+              icon: Icons.business_center_rounded,
+              label: 'LinkedIn',
+              url:
+                  'https://www.linkedin.com/in/abishek-santhosh-kumar-9a87581b2',
+            ),
           ],
         ),
       ],
@@ -360,18 +388,24 @@ class _SideInfo extends StatelessWidget {
 }
 
 class _SocialPill extends StatelessWidget {
-  const _SocialPill({required this.icon, required this.label});
+  _SocialPill({required this.icon, required this.label, this.url});
 
   final IconData icon;
   final String label;
+  String? url;
 
   @override
   Widget build(BuildContext context) {
     final bg = Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.08);
     final border = Theme.of(context).colorScheme.outline.withOpacity(0.10);
     return InkWell(
-      onTap: () {
+      onTap: () async {
         // Add url_launcher later to open links
+
+        final Uri uri = Uri.parse(url ?? "https://flutter.dev");
+        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+          throw Exception("Could not launch $url");
+        }
       },
       borderRadius: BorderRadius.circular(28),
       child: Ink(

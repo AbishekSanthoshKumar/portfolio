@@ -13,7 +13,7 @@ class EducationPage extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 1000),
           child: ListView.separated(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
-            itemCount: items.length + 1, // +1 for cert row at the end
+            itemCount: items.length, // +1 for cert row at the end
             separatorBuilder: (_, __) => const SizedBox(height: 22),
             itemBuilder: (context, i) =>
                 _EducationTile(item: items[i], index: i),
