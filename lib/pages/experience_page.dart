@@ -1,24 +1,23 @@
 import 'package:flutter/material.dart';
 
 class ExperiencePage extends StatelessWidget {
-  const ExperiencePage({super.key});
+  final ScrollController? scrollController;
+  const ExperiencePage({super.key, this.scrollController});
 
   @override
   Widget build(BuildContext context) {
-    final experiences = _demoExperiences;
-
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1000),
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
-            itemBuilder: (context, i) {
-              final exp = experiences[i];
-              return _ExperienceTile(exp: exp, index: i);
-            },
-            separatorBuilder: (_, __) => const SizedBox(height: 28),
-            itemCount: experiences.length,
+          constraints: const BoxConstraints(maxWidth: 900),
+          child: ListView.builder(
+            controller: scrollController,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+            itemCount: _experiences.length,
+            itemBuilder: (context, i) => _ExperienceCard(
+              exp: _experiences[i],
+              isLast: i == _experiences.length - 1,
+            ),
           ),
         ),
       ),
@@ -42,160 +41,150 @@ class _Experience {
   });
 }
 
-const _demoExperiences = <_Experience>[
+const _experiences = [
   _Experience(
     role: 'Software Engineer',
-    company: 'Echno Technologies Pvt Ltd',
+    company: 'Echno Technologies',
     period: 'Sep 2022 – Present',
-    description:
-    'Leading the development team in building scalable apps and AI projects.',
+    description: 'Owned architecture and delivery of distributed systems and production applications serving 75,000+ retailers.',
     highlights: [
-      'Led the development and deployment of mobile apps using Flutter, successfully deploying to Google Play Store and Apple App Store.',
-    'Worked extensively with Node.js and PostgreSQL databases to build scalable backend systems along with AWS services to ensure seamless cloud integration and scaling.',
-    'Managed the deployment of server code to production and ensured continuous service availability.',
-    'Developed Flask APIs and integrated them with front-end services, streamlining the product pipeline. ',
-        'Collaborated on Al related projects, implementing Al models into products to solve specific business challenges.',
-    'Took a leadership role in modifying production systems and ensuring they met project and client needs.',
-
+      'Owned architecture and delivery of four production applications across backend (Node.js, PostgreSQL, AWS) and mobile (Flutter).',
+      'Designed and scaled REST APIs for Selorce automation platform — led infrastructure improvements on EC2, Lambda, and API Gateway that reduced latency and improved resilience.',
+      'Built advAIsor, an agentic RAG chatbot using local LLMs with Zendesk, HubSpot, and Pipedrive integrations via OAuth.',
+      'Developed a YOLO-based OCR pipeline for food-testing labs that detects nutrition tables and handwritten text, removing manual data bottlenecks.',
+      'Led architecture/code reviews and drove adoption of engineering standards to make release cycles more predictable.',
     ],
   ),
   _Experience(
     role: 'Mobile Developer Intern',
-    company: 'Echno Technologies Pvt Ltd',
+    company: 'Echno Technologies',
     period: 'Jun 2022 – Aug 2022',
-    description:
-    'Contributed to cross-platform apps with Flutter and native plugins.',
+    description: 'Shipped production-ready features for a live B2B trading platform within the first sprint.',
     highlights: [
-      '•Assisted in the development of user interfaces for mobile applications using Flutter, ensuring adherence to Material Design principles.',
-  'Worked with object detection projects using yolo-v7 to identify the cards available in e-commerce websites.',
-  'Worked on writing server code in AWS Lambda and NodeJS projects with PostgreSQL DB',
+      'Delivered trader and delivery-partner interfaces for Vitaran Live, used by FMCG wholesalers.',
+      'Integrated Google Maps for real-time tracking, reducing navigation-related support queries.',
+      'Mastered GitHub workflows and structured code reviews while pairing with senior engineers.',
     ],
   ),
 ];
 
-class _ExperienceTile extends StatefulWidget {
-  const _ExperienceTile({required this.exp, required this.index});
-
+class _ExperienceCard extends StatelessWidget {
+  const _ExperienceCard({required this.exp, required this.isLast});
   final _Experience exp;
-  final int index;
-
-  @override
-  State<_ExperienceTile> createState() => _ExperienceTileState();
-}
-
-class _ExperienceTileState extends State<_ExperienceTile>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 700),
-    )..forward();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
+  final bool isLast;
 
   @override
   Widget build(BuildContext context) {
-    final exp = widget.exp;
-    final theme = Theme.of(context);
-
-    final fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    final slide = Tween<Offset>(
-      begin: Offset(widget.index.isEven ? -0.12 : 0.12, 0),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        return AnimatedOpacity(
-          opacity: fade.value,
-          duration: Duration.zero,
-          child: AnimatedSlide(
-            offset: slide.value,
-            duration: Duration.zero,
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceVariant.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(
-                  color: theme.colorScheme.outline.withOpacity(0.10),
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 16,
+                height: 16,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD700),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFFFFD700).withOpacity(0.4),
+                      blurRadius: 12,
+                    ),
+                  ],
                 ),
               ),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: Colors.white.withOpacity(0.1),
+                    margin: const EdgeInsets.symmetric(vertical: 8),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: 32),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 48),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Role + period row
-                  Wrap(
+                  Text(
+                    exp.role,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
                     children: [
                       Text(
-                        exp.role,
-                        style: theme.textTheme.headlineMedium
-                            ?.copyWith(fontSize: 22),
+                        exp.company,
+                        style: const TextStyle(
+                          color: Color(0xFFFFD700),
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
                       ),
-                      SizedBox(width: 16,),
+                      const SizedBox(width: 8),
+                      const Text('•', style: TextStyle(color: Colors.white24)),
+                      const SizedBox(width: 8),
                       Text(
                         exp.period,
-                        style: theme.textTheme.bodyMedium,
+                        style: TextStyle(
+                          color: Colors.white.withOpacity(0.5),
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    exp.company,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFFFFD700),
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 16),
                   Text(
                     exp.description,
-                    style: theme.textTheme.bodyMedium,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: Colors.white,
+                      height: 1.5,
+                    ),
                   ),
-                  const SizedBox(height: 12),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: exp.highlights
-                        .map(
-                          (h) => Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              "• ",
-                              style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFFFFD700)),
-                            ),
-                            Expanded(
-                              child: Text(
-                                h,
-                                style: theme.textTheme.bodyMedium,
-                              ),
-                            ),
-                          ],
+                  const SizedBox(height: 24),
+                  ...exp.highlights.map((h) => Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 6),
+                          child: Icon(
+                            Icons.arrow_right_alt_rounded,
+                            size: 18,
+                            color: Color(0xFFFFD700),
+                          ),
                         ),
-                      ),
-                    )
-                        .toList(),
-                  ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            h,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: Colors.white.withOpacity(0.8),
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )),
                 ],
               ),
             ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

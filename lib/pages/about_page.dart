@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// A responsive "About Me" section (pure Flutter).
-/// - Left: avatar placeholder + quick facts
-/// - Right: intro text, highlights, skill chips
-/// - Subtle entrance animations with AnimatedOpacity/AnimatedSlide
 class AboutPage extends StatefulWidget {
-  const AboutPage({super.key});
+  final ScrollController? scrollController;
+  const AboutPage({super.key, this.scrollController});
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -26,7 +24,6 @@ class _AboutPageState extends State<AboutPage> with TickerProviderStateMixin {
       vsync: this,
       duration: const Duration(milliseconds: 700),
     );
-    // Stagger
     Future.delayed(const Duration(milliseconds: 150), () {
       if (mounted) _rightCtrl.forward();
     });
@@ -41,7 +38,6 @@ class _AboutPageState extends State<AboutPage> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final w = MediaQuery.sizeOf(context).width;
     final isWide = w >= 900;
 
@@ -49,24 +45,25 @@ class _AboutPageState extends State<AboutPage> with TickerProviderStateMixin {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 1200),
-          child: Padding(
+          child: SingleChildScrollView(
+            controller: widget.scrollController,
             padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
             child: isWide
                 ? Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(flex: 4, child: _LeftPanel(controller: _leftCtrl)),
-                const SizedBox(width: 32),
-                Expanded(flex: 6, child: _RightPanel(controller: _rightCtrl)),
-              ],
-            )
-                : ListView(
-              children: [
-                _LeftPanel(controller: _leftCtrl),
-                const SizedBox(height: 24),
-                Expanded(child: _RightPanel(controller: _rightCtrl)),
-              ],
-            ),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 4, child: _LeftPanel(controller: _leftCtrl)),
+                      const SizedBox(width: 48),
+                      Expanded(flex: 6, child: _RightPanel(controller: _rightCtrl)),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      _LeftPanel(controller: _leftCtrl),
+                      const SizedBox(height: 32),
+                      _RightPanel(controller: _rightCtrl),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -74,83 +71,71 @@ class _AboutPageState extends State<AboutPage> with TickerProviderStateMixin {
   }
 }
 
-/// LEFT SIDE: Avatar + quick facts
 class _LeftPanel extends StatelessWidget {
   const _LeftPanel({required this.controller});
-
   final AnimationController controller;
 
   @override
   Widget build(BuildContext context) {
-    final slide = Tween<Offset>(begin: const Offset(-0.12, 0), end: Offset.zero)
+    final slide = Tween<Offset>(begin: const Offset(-0.05, 0), end: Offset.zero)
         .animate(CurvedAnimation(parent: controller, curve: Curves.easeOutCubic));
     final fade = CurvedAnimation(parent: controller, curve: Curves.easeOut);
-
-    final cardColor = Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.12);
-    final borderColor = Theme.of(context).colorScheme.outline.withOpacity(0.12);
 
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        return AnimatedOpacity(
+        return Opacity(
           opacity: fade.value,
-          duration: Duration.zero,
-          child: AnimatedSlide(
-            offset: slide.value,
-            duration: Duration.zero,
+          child: Transform.translate(
+            offset: slide.value * 100,
             child: Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(32),
               decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: borderColor),
+                color: Colors.white.withOpacity(0.02),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(color: Colors.white10),
               ),
               child: Column(
                 children: [
-                  // Avatar placeholder
                   Container(
                     width: 180,
                     height: 180,
                     decoration: BoxDecoration(
-                      image: DecorationImage(image: AssetImage("assets/profile.png"), fit: BoxFit.fill),
                       shape: BoxShape.circle,
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFFFD700), Color(0xFFFF8C00)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+                      border: Border.all(color: const Color(0xFFFFD700), width: 2),
+                      image: const DecorationImage(
+                        image: AssetImage("assets/profile.png"),
+                        fit: BoxFit.cover,
                       ),
-                      boxShadow: const [
+                      boxShadow: [
                         BoxShadow(
-                          color: Colors.black54,
-                          blurRadius: 18,
-                          offset: Offset(0, 10),
+                          color: const Color(0xFFFFD700).withOpacity(0.15),
+                          blurRadius: 30,
+                          spreadRadius: 2,
                         ),
                       ],
                     ),
-                    // child: const Center(
-                    //   child: Text(
-                    //     'A',
-                    //     style: TextStyle(
-                    //       color: Colors.black,
-                    //       fontSize: 72,
-                    //       fontWeight: FontWeight.w900,
-                    //     ),
-                    //   ),
-                    // ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 24),
                   Text(
                     'Abishek Santhosh Kumar',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineMedium,
+                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: -0.5,
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Software Engineer • Flutter Developer',
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Software Engineer • Backend • AI • Distributed Systems',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: TextStyle(
+                      color: Color(0xFFFFD700),
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 32),
                   const _QuickFacts(),
                 ],
               ),
@@ -165,95 +150,97 @@ class _LeftPanel extends StatelessWidget {
 class _QuickFacts extends StatelessWidget {
   const _QuickFacts();
 
+  Future<void> _launch(String url) async {
+    final uri = Uri.parse(url);
+    if (await canLaunchUrl(uri)) await launchUrl(uri);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final items = const [
-      (Icons.location_on_rounded, 'Bengaluru, India'),
-      (Icons.email_rounded, 'abhisheksanthosh77@gmail.com'),
-      (Icons.link_rounded, 'linkedin.com/in/abishek-santhosh-kumar-9a87581b2/'),
-      (Icons.code_rounded, 'github.com/AbishekSanthoshKumar'),
+    final items = [
+      (Icons.location_on_rounded, 'Bengaluru, India', null),
+      (Icons.email_rounded, 'abhisheksanthosh77@gmail.com', 'mailto:abhisheksanthosh77@gmail.com'),
+      (Icons.business_center_rounded, 'LinkedIn Profile', 'https://linkedin.com/in/abishek-santhosh-kumar-9a87581b2/'),
+      (Icons.terminal_rounded, 'GitHub Profile', 'https://github.com/AbishekSanthoshKumar'),
     ];
 
     return Column(
-      children: [
-        for (final (icon, label) in items) ...[
-          const SizedBox(height: 10),
-          Row(
+      children: items.map((item) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: InkWell(
+          onTap: item.$3 != null ? () => _launch(item.$3!) : null,
+          borderRadius: BorderRadius.circular(8),
+          child: Row(
             children: [
-              Icon(icon, size: 20, color: const Color(0xFFFFD700)),
-              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFD700).withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(item.$1, size: 18, color: const Color(0xFFFFD700)),
+              ),
+              const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  label,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  item.$2,
+                  style: const TextStyle(fontSize: 14, color: Colors.white70),
                 ),
               ),
             ],
           ),
-        ],
-      ],
+        ),
+      )).toList(),
     );
   }
 }
 
-/// RIGHT SIDE: Intro, highlights, and skill chips
 class _RightPanel extends StatelessWidget {
   const _RightPanel({required this.controller});
-
   final AnimationController controller;
 
   @override
   Widget build(BuildContext context) {
-    final slide =
-    Tween<Offset>(begin: const Offset(0.12, 0), end: Offset.zero).animate(
-      CurvedAnimation(parent: controller, curve: Curves.easeOutCubic),
-    );
+    final slide = Tween<Offset>(begin: const Offset(0.05, 0), end: Offset.zero)
+        .animate(CurvedAnimation(parent: controller, curve: Curves.easeOutCubic));
     final fade = CurvedAnimation(parent: controller, curve: Curves.easeOut);
-
-    final headline = Theme.of(context)
-        .textTheme
-        .headlineMedium
-        ?.copyWith(fontSize: 30, fontWeight: FontWeight.w800);
 
     return AnimatedBuilder(
       animation: controller,
       builder: (context, _) {
-        return AnimatedOpacity(
+        return Opacity(
           opacity: fade.value,
-          duration: Duration.zero,
-          child: AnimatedSlide(
-            offset: slide.value,
-            duration: Duration.zero,
+          child: Transform.translate(
+            offset: slide.value * 100,
             child: Column(
-              // crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('About Me', style: headline),
-                const SizedBox(height: 12),
-                Text(
-                  "I'm a Flutter developer focused on crafting high-performance, "
-                      "polished mobile apps with delightful motion and clean architecture. "
-                      "I care about design systems, pixel-perfect UI, and scalable code.",
-                  style: Theme.of(context).textTheme.bodyMedium,
+                Text('Professional Summary', style: Theme.of(context).textTheme.headlineMedium),
+                const SizedBox(height: 20),
+                const Text(
+                  "Backend-focused Software Engineer with 4 years of experience designing and shipping distributed systems, REST APIs, and AI-powered platforms using Node.js, PostgreSQL, and AWS. "
+                  "Owned end-to-end delivery of production systems serving 75,000+ retailers. Comfortable with ambiguity and actively building in Go.",
+                  style: TextStyle(fontSize: 17, height: 1.7, color: Colors.white),
                 ),
-                const SizedBox(height: 24),
-                _HighlightsRow(),
-                const SizedBox(height: 24),
-                Text('Skills', style: headline),
-                const SizedBox(height: 12),
-                _SkillWrap(
-                  skills: const [
-                    'Flutter',
-                    'Dart',
-                    'Animations',
-                    'State Management',
-                    'REST / GraphQL',
-                    'Firebase',
-                    'Clean Architecture',
-                    'Unit / Widget Testing',
-                    'CI/CD',
-                    'Git',
-                    'Material 3',
-                    'Responsive UI',
+                const SizedBox(height: 40),
+                const _HighlightsRow(),
+                const SizedBox(height: 40),
+                Text('Core Expertise', style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 20),
+                const _SkillWrap(
+                  skills: [
+                    'Node.js', 'Go (Learning)', 'PostgreSQL', 'Distributed Systems', 
+                    'AWS (EC2, Lambda, API Gateway, S3, Route53)', 'REST APIs',
+                    'RAG Pipelines', 'LLMs', 'Vector Search (Milvus)', 'Docker', 'CI/CD', 
+                    'Flutter (Mobile Side)'
+                  ],
+                ),
+                const SizedBox(height: 40),
+                Text('Languages', style: Theme.of(context).textTheme.headlineSmall),
+                const SizedBox(height: 20),
+                const _SkillWrap(
+                  skills: [
+                    'English (C2)', 'German (A1)', 'Spanish (A1)'
                   ],
                 ),
               ],
@@ -266,128 +253,79 @@ class _RightPanel extends StatelessWidget {
 }
 
 class _HighlightsRow extends StatelessWidget {
+  const _HighlightsRow();
   @override
   Widget build(BuildContext context) {
-    final cards = const [
-      _MetricCard(label: 'Experience', value: '3+ yrs'),
-      _MetricCard(label: 'Projects', value: '15+'),
-      _MetricCard(label: 'Avg. FPS', value: '60'),
-    ];
-    return LayoutBuilder(
-      builder: (context, c) {
-        final isWide = c.maxWidth > 800;
-        return Wrap(
-          spacing: 12,
-          runSpacing: 12,
-          children: cards
-              .map((e) => SizedBox(
-            width: isWide ? (c.maxWidth - 24) / 3 : c.maxWidth,
-            child: e,
-          ))
-              .toList(),
-        );
-      },
+    return Wrap(
+      spacing: 20,
+      runSpacing: 20,
+      children: const [
+        _MetricCard(label: 'Production Systems', value: '4 Owned'),
+        _MetricCard(label: 'Retailers Supported', value: '75k+'),
+        _MetricCard(label: 'Experience', value: '4 Yrs'),
+      ],
     );
   }
 }
 
-class _MetricCard extends StatefulWidget {
+class _MetricCard extends StatelessWidget {
   const _MetricCard({required this.label, required this.value});
-
   final String label;
   final String value;
 
   @override
-  State<_MetricCard> createState() => _MetricCardState();
-}
-
-class _MetricCardState extends State<_MetricCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _ctrl;
-
-  @override
-  void initState() {
-    super.initState();
-    _ctrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..forward();
-  }
-
-  @override
-  void dispose() {
-    _ctrl.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final bg = Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.08);
-    final border = Theme.of(context).colorScheme.outline.withOpacity(0.08);
-
-    final fade = CurvedAnimation(parent: _ctrl, curve: Curves.easeOut);
-    final slide = Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
-
-    return AnimatedBuilder(
-      animation: _ctrl,
-      builder: (context, _) {
-        return AnimatedOpacity(
-          opacity: fade.value,
-          duration: Duration.zero,
-          child: AnimatedSlide(
-            offset: slide.value,
-            duration: Duration.zero,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-              decoration: BoxDecoration(
-                color: bg,
-                border: Border.all(color: border),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.value,
-                      style: Theme.of(context).textTheme.headlineMedium),
-                  const SizedBox(height: 6),
-                  Text(widget.label, style: Theme.of(context).textTheme.bodyMedium),
-                ],
-              ),
+    return Container(
+      width: 160,
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFD700).withOpacity(0.03),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFFFD700).withOpacity(0.1)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: const TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFFFFD700),
             ),
           ),
-        );
-      },
+          const SizedBox(height: 8),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: Colors.white60),
+          ),
+        ],
+      ),
     );
   }
 }
 
 class _SkillWrap extends StatelessWidget {
   const _SkillWrap({required this.skills});
-
   final List<String> skills;
 
   @override
   Widget build(BuildContext context) {
-    final chipBg =
-    Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.08);
-    final chipBorder =
-    Theme.of(context).colorScheme.outline.withOpacity(0.10);
-
     return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: skills
-          .map(
-            (s) => Chip(
-          label: Text(s),
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-          backgroundColor: chipBg,
-          shape: StadiumBorder(side: BorderSide(color: chipBorder)),
-          labelStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.black),
+      spacing: 12,
+      runSpacing: 12,
+      children: skills.map((s) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(30),
+          border: Border.all(color: Colors.white10),
         ),
-      )
-          .toList(),
+        child: Text(
+          s,
+          style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w500),
+        ),
+      )).toList(),
     );
   }
 }

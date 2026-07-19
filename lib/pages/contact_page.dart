@@ -3,7 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ContactPage extends StatefulWidget {
-  const ContactPage({super.key});
+  final ScrollController? scrollController;
+  const ContactPage({super.key, this.scrollController});
 
   @override
   State<ContactPage> createState() => _ContactPageState();
@@ -16,7 +17,6 @@ class _ContactPageState extends State<ContactPage> {
   final _msgCtrl = TextEditingController();
 
   final String _myEmail = 'abhisheksanthosh77@gmail.com';
-
   bool _sending = false;
 
   @override
@@ -27,163 +27,90 @@ class _ContactPageState extends State<ContactPage> {
     super.dispose();
   }
 
-  void _copyEmail() async {
-    await Clipboard.setData(ClipboardData(text: _myEmail));
-    if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Email copied to clipboard')));
+  Future<void> _launchUrl(String url) async {
+    final uri = Uri.parse(url);
+    if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not launch $url')),
+        );
+      }
+    }
   }
 
-  Future<void> _send() async {
-    final form = _formKey.currentState;
-    if (form == null) return;
-    if (!form.validate()) return;
+  Future<void> _sendEmail() async {
+    if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _sending = true);
-
-    // In a real app you’d call your backend here.
-    // For now we just simulate a success and show a snackbar.
-    await Future.delayed(const Duration(milliseconds: 800));
-
-    if (!mounted) return;
-    setState(() => _sending = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Message sent (demo). Replace with your backend call).'),
-      ),
+    final Uri emailLaunchUri = Uri(
+      scheme: 'mailto',
+      path: _myEmail,
+      query: encodeQueryParameters({
+        'subject': 'Portfolio Inquiry from ${_nameCtrl.text}',
+        'body': 'Name: ${_nameCtrl.text}\nEmail: ${_emailCtrl.text}\n\nMessage:\n${_msgCtrl.text}',
+      }),
     );
 
-    _msgCtrl.clear();
+    if (await canLaunchUrl(emailLaunchUri)) {
+      await launchUrl(emailLaunchUri);
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not open email app. Please copy the email address.')),
+        );
+      }
+    }
   }
 
-  void _mailto() {
-    // Mailto fallback without url_launcher (works on web when clicked as a link in SelectableText.rich)
-    final subject = Uri.encodeComponent('Portfolio Inquiry');
-    final body = Uri.encodeComponent(
-      'Hi Abishek,\n\nMy name is ${_nameCtrl.text.isEmpty ? '...' : _nameCtrl.text}.\n${_msgCtrl.text}\n\n— ${_emailCtrl.text}',
-    );
-    final uri = 'mailto:$_myEmail?subject=$subject&body=$body';
-
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Open mail app'),
-        content: SelectableText.rich(
-          TextSpan(
-            text: 'Tap this mailto link to open your default mail client:\n\n',
-            style: Theme.of(context).textTheme.bodyMedium,
-            children: [
-              WidgetSpan(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8.0),
-                  child: InkWell(
-                    onTap: () {
-                      // For best UX add url_launcher later. For now, copying the link:
-                      Clipboard.setData(ClipboardData(text: uri));
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Mailto link copied')),
-                      );
-                    },
-                    child: Text(
-                      uri,
-                      style: const TextStyle(
-                        color: Color(0xFFFFD700),
-                        decoration: TextDecoration.underline,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String? _validateName(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Please enter your name';
-    if (v.trim().length < 2) return 'Name looks too short';
-    return null;
-  }
-
-  String? _validateEmail(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Please enter your email';
-    final ok = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(v.trim());
-    if (!ok) return 'Enter a valid email';
-    return null;
-  }
-
-  String? _validateMsg(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Please write a message';
-    if (v.trim().length < 10) return 'Say a bit more (10+ chars)';
-    return null;
+  String? encodeQueryParameters(Map<String, String> params) {
+    return params.entries
+        .map((MapEntry<String, String> e) =>
+            '${Uri.encodeComponent(e.key)}=${Uri.encodeComponent(e.value)}')
+        .join('&');
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final w = MediaQuery.sizeOf(context).width;
-    final isWide = w >= 900;
-
-    final cardBg = theme.colorScheme.surfaceVariant.withOpacity(0.06);
-    final border = theme.colorScheme.outline.withOpacity(0.10);
+    final isWide = MediaQuery.sizeOf(context).width >= 900;
 
     return Scaffold(
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+        child: SingleChildScrollView(
+          controller: widget.scrollController,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 1000),
             child: isWide
                 ? Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        flex: 5,
-                        child: _ContactCard(
-                          cardBg: cardBg,
-                          border: border,
-                          child: _form(theme),
-                        ),
-                      ),
-                      const SizedBox(width: 20),
-                      Expanded(
-                        flex: 4,
-                        child: _ContactCard(
-                          cardBg: cardBg,
-                          border: border,
-                          child: _SideInfo(
-                            email: _myEmail,
-                            onCopyEmail: _copyEmail,
-                          ),
-                        ),
-                      ),
+                      Expanded(flex: 5, child: _ContactForm(
+                        formKey: _formKey,
+                        nameCtrl: _nameCtrl,
+                        emailCtrl: _emailCtrl,
+                        msgCtrl: _msgCtrl,
+                        onSend: _sendEmail,
+                      )),
+                      const SizedBox(width: 40),
+                      Expanded(flex: 4, child: _ContactDetails(
+                        email: _myEmail,
+                        onUrlLaunch: _launchUrl,
+                      )),
                     ],
                   )
-                : ListView(
+                : Column(
                     children: [
-                      _ContactCard(
-                        cardBg: cardBg,
-                        border: border,
-                        child: _form(theme),
+                      _ContactDetails(
+                        email: _myEmail,
+                        onUrlLaunch: _launchUrl,
                       ),
-                      const SizedBox(height: 16),
-                      _ContactCard(
-                        cardBg: cardBg,
-                        border: border,
-                        child: _SideInfo(
-                          email: _myEmail,
-                          onCopyEmail: _copyEmail,
-                        ),
+                      const SizedBox(height: 40),
+                      _ContactForm(
+                        formKey: _formKey,
+                        nameCtrl: _nameCtrl,
+                        emailCtrl: _emailCtrl,
+                        msgCtrl: _msgCtrl,
+                        onSend: _sendEmail,
                       ),
                     ],
                   ),
@@ -192,62 +119,53 @@ class _ContactPageState extends State<ContactPage> {
       ),
     );
   }
+}
 
-  Widget _form(ThemeData theme) {
+class _ContactForm extends StatelessWidget {
+  const _ContactForm({
+    required this.formKey,
+    required this.nameCtrl,
+    required this.emailCtrl,
+    required this.msgCtrl,
+    required this.onSend,
+  });
+
+  final GlobalKey<FormState> formKey;
+  final TextEditingController nameCtrl;
+  final TextEditingController emailCtrl;
+  final TextEditingController msgCtrl;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) {
     return Form(
-      key: _formKey,
+      key: formKey,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _Field(
-            label: 'Name',
-            controller: _nameCtrl,
-            validator: _validateName,
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            label: 'Email',
-            controller: _emailCtrl,
-            validator: _validateEmail,
-            keyboardType: TextInputType.emailAddress,
-            textInputAction: TextInputAction.next,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            label: 'Message',
-            controller: _msgCtrl,
-            validator: _validateMsg,
-            maxLines: 6,
-            textInputAction: TextInputAction.newline,
-          ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _sending ? null : _send,
-                  icon: _sending
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.send_rounded),
-                  label: Text(_sending ? 'Sending...' : 'Send'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFFFFD700),
-                    foregroundColor: Colors.black,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                ),
+          Text('Get in Touch', style: Theme.of(context).textTheme.headlineMedium),
+          const SizedBox(height: 8),
+          const Text('Fill out the form below or send me an email directly.'),
+          const SizedBox(height: 32),
+          _CustomField(label: 'Name', controller: nameCtrl),
+          const SizedBox(height: 20),
+          _CustomField(label: 'Email', controller: emailCtrl, isEmail: true),
+          const SizedBox(height: 20),
+          _CustomField(label: 'Message', controller: msgCtrl, maxLines: 5),
+          const SizedBox(height: 32),
+          SizedBox(
+            width: double.infinity,
+            height: 54,
+            child: FilledButton.icon(
+              onPressed: onSend,
+              icon: const Icon(Icons.send_rounded),
+              label: const Text('Send Message', style: TextStyle(fontWeight: FontWeight.bold)),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD700),
+                foregroundColor: Colors.black,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
-              const SizedBox(width: 12),
-              OutlinedButton.icon(
-                onPressed: _mailto,
-                icon: const Icon(Icons.email_rounded),
-                label: const Text('Open mail app'),
-              ),
-            ],
+            ),
           ),
         ],
       ),
@@ -255,130 +173,90 @@ class _ContactPageState extends State<ContactPage> {
   }
 }
 
-class _ContactCard extends StatelessWidget {
-  const _ContactCard({
-    required this.cardBg,
-    required this.border,
-    required this.child,
-  });
-
-  final Color cardBg;
-  final Color border;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: cardBg,
-        border: Border.all(color: border),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
+class _CustomField extends StatelessWidget {
+  const _CustomField({
     required this.label,
     required this.controller,
-    this.validator,
-    this.keyboardType,
     this.maxLines = 1,
-    this.textInputAction,
+    this.isEmail = false,
   });
 
   final String label;
   final TextEditingController controller;
-  final String? Function(String?)? validator;
-  final TextInputType? keyboardType;
   final int maxLines;
-  final TextInputAction? textInputAction;
+  final bool isEmail;
 
   @override
   Widget build(BuildContext context) {
     return TextFormField(
       controller: controller,
-      validator: validator,
-      keyboardType: keyboardType,
       maxLines: maxLines,
-      textInputAction: textInputAction,
+      validator: (v) {
+        if (v == null || v.isEmpty) return 'Field required';
+        if (isEmail && !RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(v)) {
+          return 'Enter a valid email';
+        }
+        return null;
+      },
       decoration: InputDecoration(
         labelText: label,
+        labelStyle: const TextStyle(color: Colors.white70),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Colors.white12),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: Color(0xFFFFD700)),
+        ),
+        filled: true,
+        fillColor: Colors.white.withOpacity(0.03),
       ),
     );
   }
 }
 
-class _SideInfo extends StatelessWidget {
-  const _SideInfo({required this.email, required this.onCopyEmail});
-
+class _ContactDetails extends StatelessWidget {
+  const _ContactDetails({required this.email, required this.onUrlLaunch});
   final String email;
-  final VoidCallback onCopyEmail;
+  final Function(String) onUrlLaunch;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          'Let’s talk',
-          style: theme.textTheme.headlineMedium?.copyWith(fontSize: 26),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Have a project in mind or want to collaborate? '
-          'Send me a message and I’ll get back to you.',
-          style: theme.textTheme.bodyMedium,
+        Text('Contact Info', style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 24),
+        _DetailItem(
+          icon: Icons.email_outlined,
+          title: 'Email',
+          value: email,
+          onTap: () => onUrlLaunch('mailto:$email'),
         ),
         const SizedBox(height: 16),
-        Wrap(
-          children: [
-            const Icon(Icons.email_rounded, color: Color(0xFFFFD700)),
-            const SizedBox(width: 8),
-            SelectableText(email, style: theme.textTheme.bodyMedium),
-            const SizedBox(width: 8),
-            TextButton.icon(
-              onPressed: onCopyEmail,
-              icon: const Icon(Icons.copy_rounded, size: 18),
-              label: const Text('Copy'),
-            ),
-          ],
+        _DetailItem(
+          icon: Icons.location_on_outlined,
+          title: 'Location',
+          value: 'Bengaluru, India',
         ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            const Icon(Icons.location_on_rounded, color: Color(0xFFFFD700)),
-            const SizedBox(width: 8),
-            Text('Bengaluru, India', style: theme.textTheme.bodyMedium),
-          ],
-        ),
-        const SizedBox(height: 20),
-        const Divider(),
-        const SizedBox(height: 12),
+        const SizedBox(height: 32),
+        const Text('Socials', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        const SizedBox(height: 16),
         Wrap(
-          spacing: 10,
-          runSpacing: 10,
+          spacing: 12,
+          runSpacing: 12,
           children: [
-            _SocialPill(
-              icon: Icons.link_rounded,
-              label: 'Website',
-              url: 'https://abisheksanthoshkumar.github.io/portfolio/',
-            ),
-            _SocialPill(
-              icon: Icons.code_rounded,
-              label: 'GitHub',
-              url: 'https://github.com/abisheksanthoshkumar',
-            ),
-            _SocialPill(
-              icon: Icons.business_center_rounded,
+            _SocialIcon(
+              icon: Icons.business_center_outlined,
               label: 'LinkedIn',
-              url:
-                  'https://www.linkedin.com/in/abishek-santhosh-kumar-9a87581b2',
+              onTap: () => onUrlLaunch('https://linkedin.com/in/abishek-santhosh-kumar-9a87581b2/'),
+            ),
+            _SocialIcon(
+              icon: Icons.code_outlined,
+              label: 'GitHub',
+              onTap: () => onUrlLaunch('https://github.com/AbishekSanthoshKumar'),
             ),
           ],
         ),
@@ -387,43 +265,59 @@ class _SideInfo extends StatelessWidget {
   }
 }
 
-class _SocialPill extends StatelessWidget {
-  _SocialPill({required this.icon, required this.label, this.url});
-
+class _DetailItem extends StatelessWidget {
+  const _DetailItem({required this.icon, required this.title, required this.value, this.onTap});
   final IconData icon;
-  final String label;
-  String? url;
+  final String title;
+  final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final bg = Theme.of(context).colorScheme.surfaceVariant.withOpacity(0.08);
-    final border = Theme.of(context).colorScheme.outline.withOpacity(0.10);
     return InkWell(
-      onTap: () async {
-        // Add url_launcher later to open links
-
-        final Uri uri = Uri.parse(url ?? "https://flutter.dev");
-        if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
-          throw Exception("Could not launch $url");
-        }
-      },
-      borderRadius: BorderRadius.circular(28),
-      child: Ink(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(28),
-          border: Border.all(color: border),
-        ),
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.all(8.0),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 16, color: const Color(0xFFFFD700)),
-            const SizedBox(width: 6),
-            Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD700).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: const Color(0xFFFFD700)),
+            ),
+            const SizedBox(width: 16),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(color: Colors.white54, fontSize: 12)),
+                Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+              ],
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SocialIcon extends StatelessWidget {
+  const _SocialIcon({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return ActionChip(
+      onPressed: onTap,
+      avatar: Icon(icon, size: 18, color: const Color(0xFFFFD700)),
+      label: Text(label),
+      backgroundColor: Colors.white.withOpacity(0.05),
+      shape: StadiumBorder(side: BorderSide(color: Colors.white12)),
     );
   }
 }
